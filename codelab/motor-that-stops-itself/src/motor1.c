@@ -1,0 +1,83 @@
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/iofunc.h>
+#include <sys/dispatch.h>
+#include <time.h>
+
+static int speed;                       /* 0 to 100. This stands in for real motor hardware. */
+
+static int set_speed(int wanted) {
+    speed = wanted;
+    return EOK;
+}
+
+/* Runs when a program writes to /dev/motor. */
+static int motor_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
+    int err = iofunc_write_verify(ctp, msg, ocb, NULL);
+    if (err != EOK) return err;
+    if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
+
+    char text[16] = "";
+    size_t n = _IO_WRITE_GET_NBYTES(msg);
+    if (n == 0 || n >= sizeof text) return EINVAL;
+    if (resmgr_msgget(ctp, text, n, sizeof msg->i) != (ssize_t)n) return EBADMSG;
+
+    char *end;
+    long wanted = strtol(text, &end, 10);
+    if (end == text || (*end != '\0' && *end != '\n')) return EINVAL;
+    if (wanted < 0 || wanted > 100) return EINVAL;
+
+    err = set_speed((int)wanted);
+    if (err != EOK) return err;
+    _IO_SET_WRITE_NBYTES(ctp, n);
+    return _RESMGR_NPARTS(0);
+}
+
+/* Runs when a program reads /dev/motor. */
+static int motor_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb) {
+    int err = iofunc_read_verify(ctp, msg, ocb, NULL);
+    if (err != EOK) return err;
+    if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
+    if (ocb->offset > 0) return _RESMGR_NPARTS(0);      /* already told you: end of file */
+
+    char text[32];
+    int len = speed ? snprintf(text, sizeof text, "running at %d\n", speed)
+                    : snprintf(text, sizeof text, "stopped\n");
+    size_t n = _IO_READ_GET_NBYTES(msg);
+    if (n > (size_t)len) n = len;
+    ocb->offset += n;
+    MsgReply(ctp->rcvid, n, text, n);
+    return _RESMGR_NOREPLY;
+}
+
+int main(void) {
+    static resmgr_connect_funcs_t connect_funcs;
+    static resmgr_io_funcs_t io_funcs;
+    static iofunc_attr_t attr;
+    resmgr_attr_t resmgr_attr = { .nparts_max = 1, .msg_max_size = 2048 };
+
+    dispatch_t *dpp = dispatch_create();
+    if (!dpp) { perror("dispatch_create"); return 1; }
+
+    iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect_funcs, _RESMGR_IO_NFUNCS, &io_funcs);
+    io_funcs.write = motor_write;
+    io_funcs.read = motor_read;
+    iofunc_attr_init(&attr, S_IFCHR | 0600, NULL, NULL);
+
+    if (resmgr_attach(dpp, &resmgr_attr, "/dev/motor", _FTYPE_ANY, 0,
+                      &connect_funcs, &io_funcs, &attr) == -1) {
+        perror("resmgr_attach");
+        return 1;
+    }
+
+    dispatch_context_t *ctp = dispatch_context_alloc(dpp);
+    for (;;) {
+        dispatch_context_t *next = dispatch_block(ctp);
+        if (next) {
+            ctp = next;
+            dispatch_handler(ctp);
+        }
+    }
+}
