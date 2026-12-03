@@ -4,3 +4,4 @@ video/out/
 *.o
 __pycache__/
 .venv/
+video/public/

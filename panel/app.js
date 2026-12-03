@@ -136,8 +136,9 @@ function show() {
     if (state === 'stop') text = text.replace('Stopped', 'Stopping');
     else if (text === 'Ready') { text = 'Stopping'; hint = 'You let go of the joystick.'; }
   }
-  /* While moving, hold each message long enough to read. A stop always shows at once. */
-  if (state === 'go' && shown[0] === 'go' && text !== shown[1] && performance.now() - shownAt < 900) [, text, hint] = shown;
+  /* While moving, hold each message long enough to read. A stop or a lost AI shows at once. */
+  const aiLost = m && m.reason === 1 && (m.aiAge < 0 || m.aiAge >= 100);
+  if (state === 'go' && shown[0] === 'go' && !aiLost && text !== shown[1] && performance.now() - shownAt < 900) [, text, hint] = shown;
   else { if (text !== shown[1]) shownAt = performance.now(); shown = [state, text, hint]; }
   document.body.dataset.live = live ? 'yes' : 'no';
   document.body.dataset.state = state;
