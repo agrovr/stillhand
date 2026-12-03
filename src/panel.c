@@ -210,7 +210,7 @@ static void broadcast(void) {
     bool motor_ok = motor_t && t - motor_t < 300, safety_ok = safety_t && t - safety_t < 300;
     ADD("\"motor\":{\"ok\":%s,\"v\":%s,\"w\":%s,\"left\":%d,\"granted\":%u,\"expired\":%u},", motor_ok ? "true" : "false",
         num(motor_ok ? motor.v : 0), num(motor_ok ? motor.w : 0), motor_ok ? (int)motor.left_ms : 0, (unsigned)motor.granted, (unsigned)motor.expired);
-    ADD("\"safety\":%s,\"reason\":%d,\"raw\":[%s,%s],", safety_ok ? "true" : "false", safety_ok ? (int)safety.out.reason : -1, num(safety.raw.v), num(safety.raw.w));
+    ADD("\"safety\":%s,\"reason\":%d,\"cause\":%d,\"raw\":[%s,%s],", safety_ok ? "true" : "false", safety_ok ? (int)safety.out.reason : -1, safety_ok ? (int)safety.cause : -1, num(safety.raw.v), num(safety.raw.w));
     ADD("\"ai\":[%s,%s],\"aiAge\":%d,\"range\":[", num(safety.ai.v), num(safety.ai.w), (int)safety.ai_age_ms);
     for (int i = 0; i < RANGE_SECTORS; i++) ADD("%s%s", i ? "," : "", num(safety.range_m[i]));
     ADD("],\"world\":{\"ok\":%s,\"x\":%s,\"y\":%s,\"h\":%s,\"v\":%s,\"tilt\":%s,\"hit\":%s},", world_t && t - world_t < 300 ? "true" : "false",

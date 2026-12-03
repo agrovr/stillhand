@@ -27,6 +27,7 @@ typedef struct { double v, w; } StickMsg;                 /* -1..1 */
 typedef struct {
     Command raw, ai;
     SafetyOut out;
+    StopReason cause;                                     /* why it last stopped, OK once it may move again */
     double range_m[RANGE_SECTORS];
     double tilt_deg;
     int32_t raw_age_ms, ai_age_ms, sensor_age_ms;         /* -1 if never heard */

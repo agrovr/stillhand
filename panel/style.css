@@ -1,0 +1,77 @@
+:root{--paper:#e9edf2;--ink:#10243f;--soft:#465a75;--line:#b6c2d1;--fill:#d3dbe6;--white:#fff;--go:#0b57c2;--stop:#b3231b}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--paper);color:var(--ink);font:400 18px/1.35 "Stillhand Sans","Segoe UI",system-ui,sans-serif}
+body{min-height:100vh}
+ul{list-style:none}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:focus-visible{outline:3px solid var(--go);outline-offset:3px}
+.brand{display:flex;align-items:center;gap:10px;font-size:27px;font-weight:600}
+.brand svg{width:30px;height:30px}
+.brand small{font-size:16px;font-weight:400;color:var(--soft);margin-left:6px}
+h1{font-size:43px;line-height:1.02;font-weight:600;letter-spacing:-.01em;margin-bottom:12px;text-wrap:balance}
+h2{font-size:18px;font-weight:600}
+#hint{max-width:30ch}
+body[data-state=stop] h1{color:var(--stop)}
+.view svg{display:block;width:100%;height:100%}
+.tick{stroke:var(--line);stroke-width:7}
+.tick.q{stroke-width:12}
+.tick.on{stroke:var(--go)}
+body[data-state=stop] .tick{stroke:#d3a8a6}
+.floor{fill:var(--white)}
+.wall{fill:none;stroke:var(--ink);stroke-width:12;stroke-linecap:square}
+.box{fill:var(--fill);stroke:var(--ink);stroke-width:3}
+.chair{fill:var(--ink)}
+.near{fill:none;stroke-linecap:round;stroke:var(--go);stroke-width:5}
+body[data-state=stop] .near{fill:none;stroke-linecap:round;stroke:var(--stop)}
+.trail{fill:none;stroke:var(--go);stroke-width:4;opacity:.5}
+.drive{display:flex;align-items:center;gap:20px}
+.stick{flex:none;width:164px;height:164px;border-radius:50%;touch-action:none;cursor:grab;user-select:none}
+.stick:active{cursor:grabbing}
+.stick svg{display:block;width:100%;height:100%}
+.base{fill:var(--white);stroke:var(--line);stroke-width:5}
+.cross{stroke:var(--fill);stroke-width:2}
+.knob{fill:var(--fill);stroke:var(--ink);stroke-width:5}
+.rawline,.ailine{fill:none;stroke-linejoin:round}
+.rawline{stroke:#8593a6;stroke-width:3}
+.ailine{stroke:var(--go);stroke-width:5}
+.beside{font-size:16px;line-height:1.3}
+.beside label{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:600;cursor:pointer;white-space:nowrap}
+input{width:20px;height:20px;accent-color:var(--go)}
+.key{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.key i{width:20px;height:3px;background:#8593a6}
+.key .aikey{height:5px;background:var(--go)}
+#keys{color:var(--soft);margin-top:7px}
+#map{display:block;width:100%}
+#map .wall{stroke-width:20}
+.mapdot{fill:var(--go)}
+.mapdir{stroke:var(--go);stroke-width:16;stroke-linecap:round}
+.parts{margin:12px 0 14px}
+.parts li{display:flex;justify-content:space-between;padding:2px 0}
+.parts b{font-weight:600}
+.parts b.down{color:var(--stop)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0 9px}
+.grid button{min-height:36px;border:0;border-radius:18px;background:var(--fill);color:var(--ink);font:inherit;font-size:16px;line-height:1.1;padding:4px 10px;cursor:pointer}
+.grid button:hover{background:#c2cedc}
+.grid button:active{background:var(--ink);color:#fff}
+.grid button[aria-pressed=true]{background:var(--ink);color:#fff}
+.grid button:disabled{color:#6b7a8f;cursor:not-allowed;background:#dfe5ec}
+#news{font-size:16px;line-height:1.25;min-height:80px}
+@media (min-width:1080px){
+  body{height:100vh;min-height:640px;overflow:hidden}
+  .brand{position:absolute;left:34px;top:28px}
+  main{display:grid;height:100%;grid-template:1fr auto/286px 1fr 262px;gap:0 16px;padding:24px 34px}
+  .says{grid-area:1/1;align-self:center;padding-top:60px}
+  .drive{grid-area:2/1}
+  .view{grid-area:1/2/3/3;min-height:0;min-width:0}
+  aside{grid-area:1/3/3/4;align-self:center;min-height:0}
+}
+@media (max-width:1079px){
+  .brand{padding:18px 18px 0}
+  main{display:flex;flex-direction:column;gap:18px;padding:14px 18px 32px;max-width:620px;margin:0 auto}
+  .says{min-height:128px}
+  h1{font-size:36px}
+  .drive{order:2}.view{order:1}aside{order:3}
+  .view{margin:0 -6px}
+  .grid button{min-height:44px;border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

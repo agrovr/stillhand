@@ -86,3 +86,6 @@ on
 /proc/boot/guardian=build/qnx/guardian
 /proc/boot/breakin=build/qnx/breakin
 [perms=0444] /proc/boot/panel/index.html=panel/index.html
+[perms=0444] /proc/boot/panel/app.js=panel/app.js
+[perms=0444] /proc/boot/panel/style.css=panel/style.css
+[perms=0444] /proc/boot/panel/mark.svg=panel/mark.svg

@@ -1,1 +1,44 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Chair</title><p>Panel server is running.</p></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stillhand</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4A12 12 0 1 1 4 16" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="16" cy="16" r="4.5" fill="currentColor"/></svg><span>Stillhand</span><small>Simulated chair</small></header>
+<main>
+<section class="says">
+  <h1 id="say">Connecting</h1>
+  <p id="hint">Waiting for the chair.</p>
+  <p id="announce" class="unseen" role="status"></p>
+</section>
+<section class="view">
+  <svg id="ring" viewBox="-360 -360 720 720" role="img" aria-labelledby="ringname"><title id="ringname">Chair seen from above. The ring shows how much permission to move is left.</title></svg>
+</section>
+<section class="drive">
+  <div id="stick" class="stick" tabindex="0" role="application" aria-label="Joystick. Use the arrow keys or drag." aria-describedby="keys">
+    <svg viewBox="-100 -100 200 200" aria-hidden="true"><circle class="base" r="97"/><path class="cross" d="M0-84V84M-84 0H84"/><circle id="knob" class="knob" r="25"/><polyline id="rawline" class="rawline"/><polyline id="ailine" class="ailine"/></svg>
+  </div>
+  <div class="beside">
+    <label><input type="checkbox" id="shake"> Shaky hand</label>
+    <p class="key"><i class="rawkey"></i>Your hand</p>
+    <p class="key"><i class="aikey"></i>AI steering</p>
+    <p id="keys">Drag, or use the arrow keys.</p>
+  </div>
+</section>
+<aside>
+  <svg id="map" viewBox="-12 -12 824 624" role="img" aria-label="Map of the room"></svg>
+  <ul id="parts" class="parts"></ul>
+  <section class="faults" aria-labelledby="faulthead">
+    <h2 id="faulthead">Break it yourself</h2>
+    <div id="faults" class="grid"></div>
+    <p id="news" role="status">Pick a fault to see what the chair does.</p>
+  </section>
+</aside>
+</main>
+</body>
+</html>

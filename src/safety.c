@@ -54,6 +54,8 @@ static int on_period(message_context_t *ctp, int code, unsigned flags, void *han
     SafetyIn in = { .now_ms = now_ms(), .raw = now.raw, .ai = now.ai, .sensor_t_ms = sensor_t, .tilt_deg = now.tilt_deg };
     memcpy(in.range_m, now.range_m, sizeof in.range_m);
     now.out = safety_step(&state, &in);
+    if (now.out.reason < STOP_INPUT) now.cause = OK;
+    else if (now.out.reason != STOP_NEED_CENTRE) now.cause = now.out.reason;
     now.cycles++;
     MotorCommand c = { now.out.v, now.out.w };
     send_to(&motor_fd, MOTOR_PATH, &c, sizeof c, 10);

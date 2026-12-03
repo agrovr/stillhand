@@ -94,7 +94,16 @@ for _ in range(60):
     m = viewer.drive(0, 0, .1)
     if m["kids"]["safety"]["restarts"] and m["reason"] == 0: break
 check(m["kids"]["safety"]["restarts"] == 1 and m["reason"] == 0, "recovers from frozen safety program")
-viewer.send("t"); m = viewer.drive(.0, 0, .4); check(m["reason"] == 6, "tilt stops"); viewer.send("t"); viewer.drive(0, 0, .8)
+viewer.send("t"); m = viewer.drive(.0, 0, .4); check(m["reason"] == 6, "tilt stops"); viewer.send("t")
+m = viewer.drive(.4, 0, .4); check(m["reason"] == 7 and m.get("cause") == 6, "still says tilt was the cause until the stick is released")
+viewer.send("r"); m = viewer.drive(0, 0, .8); check(m["reason"] == 0 and m.get("cause") == 0, "cause clears when ready again")
+for _ in range(100):
+    m = viewer.drive(.9, 0, .1)
+    if m["reason"] == 7: break
+check(m["reason"] == 7 and m.get("cause") == 5, "wall is still named as the cause")
+viewer.send("r"); viewer.drive(0, 0, .8)
+for path, kind in (("/app.js", "text/javascript"), ("/style.css", "text/css"), ("/mark.svg", "image/svg+xml")):
+    code, body, head = get(path); check(code == 200 and len(body) > 100 and kind in (head.get("Content-Type") or ""), "serves " + path)
 viewer.send("d p"); check(viewer.closed(), "panel killed")
 for _ in range(40):
     time.sleep(.25)
