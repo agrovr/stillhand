@@ -128,7 +128,7 @@ function sentence(m) {
   const turn = Math.abs(m.motor.w) > .6 * Math.abs(m.motor.v) + .1 ? (m.motor.w > 0 ? 'Turning right' : 'Turning left') : '';
   return ['go', turn || (m.motor.v < 0 ? 'Moving back' : 'Moving'), 'The ring is your permission to move. The safety program keeps renewing it.'];
 }
-let said = '', saidAt = 0, wait;
+let said = '', saidAt = 0, wait, shown = ['', '', ''], shownAt = 0;
 function show() {
   const age = last ? performance.now() - lastAt : 1e9, live = age < 400 && ws && ws.readyState === 1, m = live ? last : null;
   let [state, text, hint] = sentence(m);
@@ -136,6 +136,9 @@ function show() {
     if (state === 'stop') text = text.replace('Stopped', 'Stopping');
     else if (text === 'Ready') { text = 'Stopping'; hint = 'You let go of the joystick.'; }
   }
+  /* While moving, hold each message long enough to read. A stop always shows at once. */
+  if (state === 'go' && shown[0] === 'go' && text !== shown[1] && performance.now() - shownAt < 900) [, text, hint] = shown;
+  else { if (text !== shown[1]) shownAt = performance.now(); shown = [state, text, hint]; }
   document.body.dataset.live = live ? 'yes' : 'no';
   document.body.dataset.state = state;
   if ($('say').textContent !== text) $('say').textContent = text;
