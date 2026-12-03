@@ -1,0 +1,88 @@
+[image=0x400000]
+[virtual=x86_64,multiboot] .bootstrap = {
+    startup-x86 -D8250..115200
+    PATH=/proc/boot LD_LIBRARY_PATH=/proc/boot procnto-smp-instr
+}
+[+script] .script = {
+    PATH=/proc/boot
+    LD_LIBRARY_PATH=/proc/boot
+    procmgr_symlink /proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+    procmgr_symlink /dev/shmem /tmp
+    devc-ser8250 -e -b115200 &
+    waitfor /dev/ser1 5
+    reopen /dev/ser1
+    slogger2
+    waitfor /dev/slog 3
+    random
+    waitfor /dev/random 3
+    pci-server --aspace-enable --config=/proc/boot/pci_server.cfg
+    waitfor /dev/pci/server_id_1 5
+    io-sock -m phy -m pci -d vtnet_pci
+    waitfor /dev/socket 5
+    if_up -p -r 20 vtnet0
+    ifconfig vtnet0 10.0.2.15/24 up
+    secpolpush
+    on -d -T guardian_t -p 25 /proc/boot/guardian -d
+    waitfor /dev/chair/status 3
+    display_msg CHAIR_READY
+}
+[perms=0444] /etc/qcrypto.conf = {
+openssl-3 tags=*
+}
+[perms=0444] /proc/boot/pci_server.cfg = {
+[buscfg]
+DO_BUS_CONFIG=no
+[envars]
+PCI_DEBUG_MODULE=pci_debug2.so
+PCI_HW_MODULE=pci_hw-Intel_x86.so
+}
+ldqnx-64.so.2
+libc.so
+libm.so
+libgcc_s.so.1
+libslog2.so
+libslog2parse.so
+libsecpol.so
+libsocket.so
+libpci.so.3.0
+libcrypto.so.3
+libqcrypto.so.1.0
+libz.so.2
+libexpat.so.2
+libjail.so.1
+libqh.so.1
+libpci_hw_common.so.3.0
+libfdt.so.1
+qcrypto-openssl-3.so
+mods-phy.so
+mods-pci.so
+devs-vtnet_pci.so
+pci/pci_hw-Intel_x86.so
+pci/pci_slog2.so
+pci/pci_debug2.so
+pci/pci_cap-0x01.so
+pci/pci_cap-0x05.so
+pci/pci_cap-0x10.so
+pci/pci_cap-0x11.so
+pci/pci_strings.so
+pci/pci_bkwd_compat.so
+devc-ser8250
+slogger2
+slog2info
+random
+pci-server
+io-sock
+if_up
+ifconfig
+pidin
+secpolpush
+on
+[perms=0444] /proc/boot/secpol.bin=build/secpol.bin
+/proc/boot/motor=build/qnx/motor
+/proc/boot/safety=build/qnx/safety
+/proc/boot/world=build/qnx/world
+/proc/boot/intent=build/qnx/intent
+/proc/boot/panel_app=build/qnx/panel
+/proc/boot/guardian=build/qnx/guardian
+/proc/boot/breakin=build/qnx/breakin
+[perms=0444] /proc/boot/panel/index.html=panel/index.html

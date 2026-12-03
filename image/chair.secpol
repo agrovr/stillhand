@@ -29,3 +29,7 @@ allow guardian_t self:ability {
     settypeid:motor_t,safety_t,world_t,intent_t,panel_t
     signal event priority
 };
+
+# io-sock asks for this before it opens a socket. Only the screen program uses the network.
+ability network/jailroot;
+allow panel_t self:ability { nonroot network/jailroot };

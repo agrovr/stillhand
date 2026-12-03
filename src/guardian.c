@@ -25,7 +25,7 @@ static Child kids[P_COUNT] = {
     [P_SAFETY] = { "/proc/boot/safety", "safety_t", UID_SAFETY, PRIO_SAFETY, true, 0, {0}, 0 },
     [P_WORLD]  = { "/proc/boot/world",  "world_t",  UID_WORLD,  PRIO_WORLD,  true, 0, {0}, 0 },
     [P_INTENT] = { "/proc/boot/intent", "intent_t", UID_INTENT, PRIO_INTENT, true, 0, {0}, 0 },
-    [P_PANEL]  = { "/proc/boot/panel",  "panel_t",  UID_PANEL,  PRIO_PANEL,  true, 0, {0}, 0 },
+    [P_PANEL]  = { "/proc/boot/panel_app", "panel_t",  UID_PANEL,  PRIO_PANEL,  true, 0, {0}, 0 },
 };
 static DemoStatus demo = { .break_in_errno = -1 };
 static pid_t break_in_pid;
