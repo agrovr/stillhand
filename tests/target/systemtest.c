@@ -64,11 +64,25 @@ static void break_in_refused(void) { for (int i = 0; i < RUNS; i++) { fault(DEMO
 static void even_root_cannot_command(void) { errno = 0; int f = open(MOTOR_PATH, O_WRONLY); CHECK(f < 0 && (errno == EACCES || errno == EPERM)); if (f >= 0) close(f); }
 static void unknown_fault_refused(void) { int f = open(DEMO_PATH, O_WRONLY); errno = 0; CHECK(write(f, "z", 1) == -1 && errno == EINVAL); close(f); }
 static int chosen(const char *name, int n, char **v) { for (int i = 1; i < n; i++) if (!strcmp(name, v[i])) return 1; return n == 1; }
+static void motor_lost(char how) { for (int i = 0; i < RUNS; i++) { CHECK(moving()); int32_t p = demo().pid[P_MOTOR]; fault(how);
+    hold(0.5, 0, 200); CHECK(fabs(world().v) < 0.5 * SPEED_MAX); CHECK(wait_restart(P_MOTOR, p));
+    CHECK(moving()); CHECK(!world().collided); pause_for_limit(); } }
+static void motor_killed(void) { motor_lost('m'); }
+static void motor_hung(void) { motor_lost('M'); }
+/* Last test: the AI keeps crashing, the guardian gives up on it, the chair still drives slowly. */
+static void repeated_crashes_give_up(void) {
+    CHECK(settle()); pause_for_limit(); hold(0, 0, 9000);
+    for (int i = 0; i < 6; i++) { int32_t p = demo().pid[P_INTENT]; CHECK(p != 0); fault(DEMO_KILL_AI); if (i < 5) CHECK(wait_restart(P_INTENT, p)); }
+    hold(0, 0, 2000); DemoStatus d = demo(); CHECK(d.gave_up[P_INTENT] == 1); CHECK(d.pid[P_INTENT] == 0);
+    reset_world(); hold(0, 0, 500); hold(0.9, 0, 300); CHECK(safety().out.reason == LIMITED_NO_AI);
+    double v = motor().v; CHECK(v > 0 && v <= SPEED_REDUCED + 1e-9);
+}
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IOLBF, 0);
 #define RUN(t) if (chosen(#t, argc, argv)) do { int c = checks, b = failed; t(); printf("%-26s %4d checks, %d failed\n", #t, checks - c, failed - b); } while (0)
     CHECK(settle());
     RUN(drives); RUN(wall_stops_the_chair); RUN(even_root_cannot_command); RUN(break_in_refused); RUN(unknown_fault_refused); RUN(bad_stick_value);
     RUN(driver_goes_silent); RUN(ai_rogue); RUN(ai_killed); RUN(ai_hung); RUN(safety_killed); RUN(safety_hung); RUN(sensors_killed);
+    RUN(motor_killed); RUN(motor_hung); RUN(repeated_crashes_give_up);
     printf("system: %d checks, %d failed\n", checks, failed); return failed != 0;
 }

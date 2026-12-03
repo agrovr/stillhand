@@ -37,7 +37,7 @@ typedef struct { double x, y, heading, v, w, tilt_deg; int32_t collided; } World
 
 typedef enum {
     DEMO_KILL_AI = 'a', DEMO_HANG_AI = 'h', DEMO_ROGUE_AI = 'e', DEMO_KILL_SAFETY = 's',
-    DEMO_HANG_SAFETY = 'S', DEMO_KILL_WORLD = 'w', DEMO_KILL_PANEL = 'p', DEMO_BREAK_IN = 'x'
+    DEMO_HANG_SAFETY = 'S', DEMO_KILL_WORLD = 'w', DEMO_KILL_PANEL = 'p', DEMO_KILL_MOTOR = 'm', DEMO_HANG_MOTOR = 'M', DEMO_BREAK_IN = 'x'
 } DemoAction;
 enum { P_MOTOR, P_SAFETY, P_WORLD, P_INTENT, P_PANEL, P_COUNT };
 typedef struct {

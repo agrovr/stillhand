@@ -129,10 +129,13 @@ static int on_check(message_context_t *ctp, int code, unsigned flags, void *hand
 }
 
 static int act(char c) {
-    int which = c == DEMO_KILL_SAFETY || c == DEMO_HANG_SAFETY ? P_SAFETY : c == DEMO_KILL_WORLD ? P_WORLD
-              : c == DEMO_KILL_PANEL ? P_PANEL : P_INTENT;
-    int sig = c == DEMO_HANG_AI || c == DEMO_HANG_SAFETY ? SIGSTOP : c == DEMO_ROGUE_AI ? SIGUSR1 : SIGKILL;
-    if (!strchr("ahesSwpx", c) || !c) return EINVAL;
+    static const struct { char c; int who, sig; } faults[] = {
+        { DEMO_KILL_AI, P_INTENT, SIGKILL },     { DEMO_HANG_AI, P_INTENT, SIGSTOP },
+        { DEMO_ROGUE_AI, P_INTENT, SIGUSR1 },    { DEMO_KILL_SAFETY, P_SAFETY, SIGKILL },
+        { DEMO_HANG_SAFETY, P_SAFETY, SIGSTOP }, { DEMO_KILL_WORLD, P_WORLD, SIGKILL },
+        { DEMO_KILL_PANEL, P_PANEL, SIGKILL },   { DEMO_KILL_MOTOR, P_MOTOR, SIGKILL },
+        { DEMO_HANG_MOTOR, P_MOTOR, SIGSTOP },
+    };
     if (c == DEMO_BREAK_IN) {
         if (break_in_pid) return EBUSY;
         demo.break_in_tries++;
@@ -140,8 +143,13 @@ static int act(char c) {
         break_in_pid = launch("/proc/boot/breakin", "intent_t", UID_INTENT, PRIO_INTENT);
         return break_in_pid ? EOK : EIO;
     }
-    if (!demo.pid[which]) return ESRCH;
-    return kill(demo.pid[which], sig) ? errno : EOK;
+    for (unsigned i = 0; i < sizeof faults / sizeof faults[0]; i++) {
+        if (faults[i].c != c) continue;
+        int pid = demo.pid[faults[i].who];
+        if (!pid) return ESRCH;
+        return kill(pid, faults[i].sig) ? errno : EOK;
+    }
+    return EINVAL;
 }
 
 static int on_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
