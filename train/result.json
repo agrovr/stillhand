@@ -1,0 +1,10 @@
+{
+ "rmse": {
+  "raw joystick": 0.1751,
+  "model": 0.0615,
+  "best fixed filter": 0.0658
+ },
+ "filter": "moving average n=9",
+ "test_sessions": 40,
+ "data": "synthetic"
+}
