@@ -89,3 +89,5 @@ on
 [perms=0444] /proc/boot/panel/app.js=panel/app.js
 [perms=0444] /proc/boot/panel/style.css=panel/style.css
 [perms=0444] /proc/boot/panel/mark.svg=panel/mark.svg
+[perms=0444] /proc/boot/panel/barlow-regular.ttf=panel/barlow-regular.ttf
+[perms=0444] /proc/boot/panel/barlow-semibold.ttf=panel/barlow-semibold.ttf

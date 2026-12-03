@@ -103,11 +103,11 @@ static void refuse(Client *c, int code) {
 }
 
 static void serve_file(Client *c, const char *name) {
-    static const char *types[][2] = { { ".html", "text/html; charset=utf-8" }, { ".js", "text/javascript" }, { ".css", "text/css" }, { ".svg", "image/svg+xml" }, { ".woff2", "font/woff2" } };
+    static const char *types[][2] = { { ".html", "text/html; charset=utf-8" }, { ".js", "text/javascript" }, { ".css", "text/css" }, { ".svg", "image/svg+xml" }, { ".woff2", "font/woff2" }, { ".ttf", "font/ttf" } };
     char path[128], head[512];
     const char *type = NULL, *dot = strrchr(name, '.');
     if (!*name) { name = "index.html"; dot = ".html"; }
-    for (int i = 0; dot && i < 5; i++) if (!strcmp(dot, types[i][0])) type = types[i][1];
+    for (int i = 0; dot && i < 6; i++) if (!strcmp(dot, types[i][0])) type = types[i][1];
     for (const char *p = name; *p; p++) if (!strchr("abcdefghijklmnopqrstuvwxyz0123456789-.", *p)) type = NULL;
     if (!type || strstr(name, "..") || strlen(name) > 60) { refuse(c, 404); return; }
     snprintf(path, sizeof path, ROOT "%s", name);

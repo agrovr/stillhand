@@ -1,6 +1,8 @@
+@font-face{font-family:Barlow;src:url(barlow-regular.ttf);font-weight:400}
+@font-face{font-family:Barlow;src:url(barlow-semibold.ttf);font-weight:600}
 :root{--paper:#e9edf2;--ink:#10243f;--soft:#465a75;--line:#b6c2d1;--fill:#d3dbe6;--white:#fff;--go:#0b57c2;--stop:#b3231b}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--paper);color:var(--ink);font:400 18px/1.35 "Stillhand Sans","Segoe UI",system-ui,sans-serif}
+html{background:var(--paper);color:var(--ink);font:400 19px/1.35 Barlow,"Segoe UI",system-ui,sans-serif}
 body{min-height:100vh}
 ul{list-style:none}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -8,7 +10,7 @@ ul{list-style:none}
 .brand{display:flex;align-items:center;gap:10px;font-size:27px;font-weight:600}
 .brand svg{width:30px;height:30px}
 .brand small{font-size:16px;font-weight:400;color:var(--soft);margin-left:6px}
-h1{font-size:43px;line-height:1.02;font-weight:600;letter-spacing:-.01em;margin-bottom:12px;text-wrap:balance}
+h1{font-size:48px;line-height:1.02;font-weight:600;letter-spacing:-.01em;margin-bottom:12px;text-wrap:balance}
 h2{font-size:18px;font-weight:600}
 #hint{max-width:30ch}
 body[data-state=stop] h1{color:var(--stop)}

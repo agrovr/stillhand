@@ -102,7 +102,7 @@ for _ in range(100):
     if m["reason"] == 7: break
 check(m["reason"] == 7 and m.get("cause") == 5, "wall is still named as the cause")
 viewer.send("r"); viewer.drive(0, 0, .8)
-for path, kind in (("/app.js", "text/javascript"), ("/style.css", "text/css"), ("/mark.svg", "image/svg+xml")):
+for path, kind in (("/app.js", "text/javascript"), ("/style.css", "text/css"), ("/mark.svg", "image/svg+xml"), ("/barlow-regular.ttf", "font/ttf"), ("/barlow-semibold.ttf", "font/ttf")):
     code, body, head = get(path); check(code == 200 and len(body) > 100 and kind in (head.get("Content-Type") or ""), "serves " + path)
 viewer.send("d p"); check(viewer.closed(), "panel killed")
 for _ in range(40):
