@@ -27,53 +27,61 @@ body[data-state=stop] .tick{stroke:#d3a8a6}
 body[data-state=stop] .near{fill:none;stroke-linecap:round;stroke:var(--stop)}
 .trail{fill:none;stroke:var(--go);stroke-width:4;opacity:.5}
 .drive{display:flex;align-items:center;gap:20px}
-.stick{flex:none;width:164px;height:164px;border-radius:50%;touch-action:none;cursor:grab;user-select:none}
+.stick{flex:none;width:150px;height:150px;border-radius:50%;touch-action:none;cursor:grab;user-select:none}
 .stick:active{cursor:grabbing}
 .stick svg{display:block;width:100%;height:100%}
 .base{fill:var(--white);stroke:var(--line);stroke-width:5}
 .cross{stroke:var(--fill);stroke-width:2}
 .knob{fill:var(--fill);stroke:var(--ink);stroke-width:5}
-.rawline,.ailine{fill:none;stroke-linejoin:round}
-.rawline{stroke:#8593a6;stroke-width:3}
-.ailine{stroke:var(--go);stroke-width:5}
-.beside{font-size:16px;line-height:1.3}
+.mid{stroke:var(--line)}
+.rawline,.ailine{fill:none;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.rawline{stroke:#7a889c;stroke-width:2}
+.ailine{stroke:var(--go);stroke-width:4}
+#strip{display:block;width:100%}
+.beside{font-size:17px;line-height:1.3}
 .beside label{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:600;cursor:pointer;white-space:nowrap}
 input{width:20px;height:20px;accent-color:var(--go)}
-.key{display:flex;align-items:center;gap:8px;white-space:nowrap}
-.key i{width:20px;height:3px;background:#8593a6}
-.key .aikey{height:5px;background:var(--go)}
-#keys{color:var(--soft);margin-top:7px}
-#map{display:block;width:100%}
+.key{display:flex;gap:22px;font-size:17px}
+.key span{display:flex;align-items:center;gap:8px}
+.key i{width:20px;height:2px;background:#7a889c}
+.key .aikey{height:4px;background:var(--go)}
+#keys{color:var(--soft)}
+#map{display:block;width:190px;margin-bottom:14px}
 #map .wall{stroke-width:20}
 .mapdot{fill:var(--go)}
 .mapdir{stroke:var(--go);stroke-width:16;stroke-linecap:round}
-.parts{margin:12px 0 14px}
-.parts li{display:flex;justify-content:space-between;padding:2px 0}
+.parts{margin:2px 0 10px}
+.parts li{padding:8px 0 9px;border-top:1px solid var(--line)}
+.parts li:first-child{border-top:0}
+.parts p{display:flex;justify-content:space-between;line-height:1.2;margin-bottom:5px}
 .parts b{font-weight:600}
 .parts b.down{color:var(--stop)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0 9px}
-.grid button{min-height:36px;border:0;border-radius:18px;background:var(--fill);color:var(--ink);font:inherit;font-size:16px;line-height:1.1;padding:4px 10px;cursor:pointer}
-.grid button:hover{background:#c2cedc}
-.grid button:active{background:var(--ink);color:#fff}
-.grid button[aria-pressed=true]{background:var(--ink);color:#fff}
-.grid button:disabled{color:#6b7a8f;cursor:not-allowed;background:#dfe5ec}
-#news{font-size:16px;line-height:1.25;min-height:80px}
+.does{display:flex;gap:6px}
+.does button{min-height:34px;border:1px solid var(--soft);border-radius:6px;background:none;color:var(--ink);font:inherit;font-size:17px;line-height:1.1;padding:3px 12px;cursor:pointer}
+.does button:hover{background:var(--fill)}
+.does button:active,.does button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.does button:disabled{color:#5d6c82;border-color:var(--line);cursor:not-allowed;background:none}
+.news{list-style:none;font-size:17px;line-height:1.25;min-height:72px}
+.news li+li{color:var(--soft);margin-top:4px}
+body[data-live=no] .view svg g,body[data-live=no] #map,body[data-live=no] #strip{opacity:.35}
 @media (min-width:1080px){
   body{height:100vh;min-height:640px;overflow:hidden}
   .brand{position:absolute;left:34px;top:28px}
-  main{display:grid;height:100%;grid-template:1fr auto/286px 1fr 262px;gap:0 16px;padding:24px 34px}
+  main{display:grid;height:100%;grid-template:1fr auto auto/286px 1fr 262px;gap:0 16px;padding:24px 34px}
   .says{grid-area:1/1;align-self:center;padding-top:60px}
-  .drive{grid-area:2/1}
-  .view{grid-area:1/2/3/3;min-height:0;min-width:0}
-  aside{grid-area:1/3/3/4;align-self:center;min-height:0}
+  .hand{grid-area:2/1;margin-bottom:18px}
+  .drive{grid-area:3/1}
+  .view{grid-area:1/2/4/3;min-height:0;min-width:0}
+  aside{grid-area:1/3/4/4;align-self:center;min-height:0}
 }
 @media (max-width:1079px){
   .brand{padding:18px 18px 0}
   main{display:flex;flex-direction:column;gap:18px;padding:14px 18px 32px;max-width:620px;margin:0 auto}
   .says{min-height:128px}
   h1{font-size:36px}
-  .drive{order:2}.view{order:1}aside{order:3}
+  .view{order:1}.drive{order:2}.hand{order:3}aside{order:4}
+  #map{width:100%}
   .view{margin:0 -6px}
-  .grid button{min-height:44px;border-radius:22px}
+  .does button{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

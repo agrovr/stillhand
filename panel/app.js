@@ -31,29 +31,40 @@ const map = $('map');
 drawRoom(map);
 const dot = el('circle', { r: 35, class: 'mapdot' }, map), dir = el('line', { class: 'mapdir' }, map);
 
-/* programs */
-const PARTS = [['motor', 'Motor'], ['safety', 'Safety'], ['world', 'Sensors'], ['intent', 'AI steering'], ['panel', 'This screen']];
-const partB = {};
-for (const [k, name] of PARTS) {
-  const li = document.createElement('li'), b = document.createElement('b');
-  li.append(name, b); $('parts').append(li); partB[k] = b;
+/* programs, and the ways to break each one */
+const PARTS = [
+  ['intent', 'AI steering', [['a', 'Crash'], ['h', 'Freeze'], ['e', 'Go rogue']]],
+  ['safety', 'Safety', [['s', 'Crash'], ['S', 'Freeze']]],
+  ['motor', 'Motor', [['m', 'Crash'], ['M', 'Freeze'], ['x', 'Break in']]],
+  ['world', 'Sensors', [['w', 'Crash'], ['W', 'Freeze']]],
+  ['', 'Chair', [['t', 'Tilt'], ['r', 'Reset']]]];
+const ASKED = { a: 'Crashing the AI.', h: 'Freezing the AI.', x: 'Another program is trying to command the motor.', s: 'Crashing the safety program.', S: 'Freezing the safety program.', w: 'Crashing the sensors.', W: 'Freezing the sensors.', m: 'Crashing the motor program.', M: 'Freezing the motor program.', r: 'The chair is back at the start.' };
+const partB = {}, buttons = {};
+let rogue = false;
+for (const [k, name, does] of PARTS) {
+  const li = document.createElement('li'), p = document.createElement('p'), b = document.createElement('b'), row = document.createElement('div');
+  p.append(name, b); row.className = 'does'; li.append(p, row); $('parts').append(li);
+  if (k) partB[k] = b;
+  for (const [c, text] of does) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.textContent = text; btn.disabled = true; buttons[c] = btn; row.append(btn);
+    btn.setAttribute('aria-label', `${text}: ${name}`);
+    btn.onclick = () => {
+      if (!send(c === 't' || c === 'r' ? c : 'd ' + c)) return;
+      if (c === 'e') { setRogue(!rogue); news(rogue ? 'The AI now always says full speed ahead. The safety program limits it to what your hand does.' : 'The AI is back to normal.'); }
+      if (c === 'r') path.length = 0;
+      if (ASKED[c]) news(ASKED[c]);
+    };
+  }
 }
-
-/* faults */
-const FAULTS = [['a', 'Crash AI'], ['h', 'Freeze AI'], ['e', 'AI goes rogue'], ['x', 'Grab motor'], ['s', 'Crash safety'], ['S', 'Freeze safety'], ['w', 'Crash sensors'], ['m', 'Crash motor'], ['t', 'Tilt chair'], ['r', 'Reset room']];
-const ASKED = { a: 'Crashing the AI', h: 'Freezing the AI', e: 'The AI now always says full speed ahead. It still cannot go faster than your hand asks. Press again to end this', x: 'Another program is trying to grab the motor', s: 'Crashing the safety program', S: 'Freezing the safety program', w: 'Crashing the sensors', m: 'Crashing the motor program' };
-const buttons = {};
-for (const [c, name] of FAULTS) {
-  const b = document.createElement('button');
-  b.type = 'button'; b.textContent = name; b.disabled = true; buttons[c] = b;
-  b.onclick = () => {
-    if (!send(c === 't' || c === 'r' ? c : 'd ' + c)) return;
-    if (ASKED[c]) news(ASKED[c] + '.');
-    if (c === 'r') { path.length = 0; news('The chair is back at the start.'); }
-  };
-  $('faults').append(b);
+function setRogue(on) { rogue = on; buttons.e.setAttribute('aria-pressed', on); }
+function news(t) {
+  const list = $('news');
+  if (list.firstChild.textContent === t) return;
+  const li = document.createElement('li');
+  li.textContent = t; list.prepend(li);
+  while (list.children.length > 2) list.lastChild.remove();
 }
-const news = t => { if ($('news').textContent !== t) $('news').textContent = t; };
 
 /* connection */
 let ws, last, lastAt = 0, prev, path = [];
@@ -65,11 +76,12 @@ function connect() {
 }
 function send(t) { if (!ws || ws.readyState !== 1) return false; ws.send(t); return true; }
 
-const NAMES = { motor: 'motor program', safety: 'safety program', world: 'sensors', intent: 'AI', panel: 'screen program' };
+const NAMES = { motor: 'motor program', safety: 'safety program', world: 'sensor program', intent: 'AI', panel: 'screen program' };
+let restarted = '';
 function noticeRestarts(m) {
   if (!prev) return;
-  for (const k in m.kids) if (m.kids[k].restarts > prev.kids[k].restarts) news(`The ${NAMES[k]} failed. QNX restarted it.`);
-    else if (m.kids[k].gaveUp && !prev.kids[k].gaveUp) news(`The ${NAMES[k]} kept failing. Restarts are off, so the chair stays stopped.`);
+  for (const k in m.kids) if (m.kids[k].restarts > prev.kids[k].restarts) { news(`The ${NAMES[k]} failed. The guardian restarted it.${k === 'world' ? ' The simulated chair is back at the start.' : ''}`); if (k === 'intent') setRogue(false); if (k === 'safety' || k === 'motor') restarted = k; }
+    else if (m.kids[k].gaveUp && !prev.kids[k].gaveUp) news(`The ${NAMES[k]} kept failing. The guardian stopped restarting it.`);
   const b = m.breakin;
   if (b.tries && b.errno >= 0 && (b.tries !== prev.breakin.tries || b.errno !== prev.breakin.errno))
     news(b.errno === 0 ? 'The other program got in. This is a bug.' : b.errno === 1 || b.errno === 13 ? 'QNX refused. Only the safety program may use the motor.' : `The attempt failed with error ${b.errno}.`);
@@ -77,6 +89,7 @@ function noticeRestarts(m) {
 }
 function take(m) {
   noticeRestarts(m);
+  if (m.safety && m.reason < 3) restarted = '';
   prev = m; last = m; lastAt = performance.now();
   if (m.world.ok) {
     const e = path[path.length - 1];
@@ -89,24 +102,24 @@ function take(m) {
 
 /* what to say */
 function nearest(m) {
-  const ahead = Math.min(m.range[0], m.range[1], m.range[7]), behind = Math.min(m.range[4], m.range[3], m.range[5]);
-  return ahead <= behind ? [ahead, 'ahead'] : [behind, 'behind'];
+  return m.side < 0 ? [Math.min(m.range[4], m.range[3], m.range[5]), 'behind'] : [Math.min(m.range[0], m.range[1], m.range[7]), 'ahead'];
 }
 function sentence(m) {
   const back = 'Let go of the joystick. Then you can move again.';
   if (!m) return ['stop', 'No connection', 'The chair stops by itself when this screen goes quiet.'];
-  for (const k of ['motor', 'safety', 'world']) if (m.kids[k].gaveUp) return ['stop', `Stopped: ${NAMES[k]} keeps failing`, 'It will not be restarted again. Staying still is the safe choice.'];
+  for (const k of ['motor', 'safety', 'world']) if (m.kids[k].gaveUp) return ['stop', `Stopped: ${NAMES[k]} keeps failing`, 'It will not be restarted again, so the chair stays still. To go on, run scripts/boot.sh again.'];
   if (!m.motor.ok) return ['stop', 'Stopped: motor not answering', 'No permission, no movement.'];
   if (!m.safety) return ['stop', 'Stopped: safety not answering', 'Nobody renewed the permission to move, so the motor stopped itself.'];
   if (m.motor.left <= 0) return ['stop', 'Stopped: permission ran out', 'Nobody renewed the permission to move, so the motor stopped itself.'];
   if (m.world.hit) return ['stop', 'The chair touched something', 'Press Reset room.'];
   const held = m.reason === 7, why = held ? m.cause : m.reason;
   if (m.reason >= 3) {
-    if (why === 3) return ['stop', held ? 'Stopped' : 'Stopped: no joystick signal', held ? back : m.driver ? 'Waiting for the joystick.' : 'The driving screen is quiet.'];
+    if (restarted) return ['stop', `Stopped: ${NAMES[restarted]} restarted`, back];
+    if (why === 3) return ['stop', held ? 'Stopped: joystick signal was lost' : 'Stopped: no joystick signal', held ? back : m.driver ? 'Waiting for the joystick.' : 'The driving screen is quiet.'];
     if (why === 4) return ['stop', 'Stopped: no sensor signal', held ? back : 'The chair will not move blind.'];
     if (why === 5) { const [d, side] = nearest(m); return ['stop', d < 1 ? `Stopped: something ${d.toFixed(1)} m ${side}` : 'Stopped: too close', held ? 'Let go of the joystick, then steer away.' : back]; }
     if (why === 6) return ['stop', 'Stopped: tilted too far', held ? back : 'Waiting until the chair is level.'];
-    return ['stop', 'Stopped', back];
+    return ['stop', 'Stopped: waiting for you', back];
   }
   const moving = Math.abs(m.motor.v) > .02 || Math.abs(m.motor.w) > .05;
   if (m.reason === 1) return moving || Math.hypot(...m.raw) > .1 ? ['go', 'Slow: AI not in use', 'You still steer. Your own joystick drives the chair at a lower speed.'] : ['go', 'Ready, without AI', 'You can still drive, at a lower speed.'];
@@ -117,16 +130,21 @@ function sentence(m) {
 }
 let said = '', saidAt = 0, wait;
 function show() {
-  const live = last && performance.now() - lastAt < 400 && ws && ws.readyState === 1, m = live ? last : null;
-  const [state, text, hint] = sentence(m);
+  const age = last ? performance.now() - lastAt : 1e9, live = age < 400 && ws && ws.readyState === 1, m = live ? last : null;
+  let [state, text, hint] = sentence(m);
+  if (m && m.world.ok && Math.abs(m.world.v) > .05) {           /* a stop order takes a moment to slow the chair */
+    if (state === 'stop') text = text.replace('Stopped', 'Stopping');
+    else if (text === 'Ready') { text = 'Stopping'; hint = 'You let go of the joystick.'; }
+  }
+  document.body.dataset.live = live ? 'yes' : 'no';
   document.body.dataset.state = state;
   if ($('say').textContent !== text) $('say').textContent = text;
   if ($('hint').textContent !== hint) $('hint').textContent = hint;
   if (text !== said && !wait) wait = setTimeout(() => { wait = 0; said = $('say').textContent; $('announce').textContent = said; }, 700);
   /* Lit ticks are the real time left on the motor's permission. A stop order is not permission to move. */
-  const on = m && m.motor.ok && state === 'go' ? Math.max(0, Math.min(100, m.motor.left)) : 0;
+  const on = m && age < 150 && m.motor.ok && state === 'go' ? Math.max(0, Math.min(100, m.motor.left)) : 0;
   ticks.forEach((t, i) => t.classList.toggle('on', i < on));
-  for (const [k] of PARTS) {
+  for (const k in partB) {
     const kid = m && m.kids[k], b = partB[k];
     let t = 'Unknown', bad = true;
     if (kid) {
@@ -136,7 +154,7 @@ function show() {
     b.textContent = t; b.className = bad ? 'down' : '';
   }
   for (const c in buttons) buttons[c].disabled = !(m && m.driver);
-  buttons.t.textContent = m && m.world.tilt ? 'Level chair' : 'Tilt chair';
+  buttons.t.setAttribute('aria-pressed', !!(m && m.world.tilt));
 }
 
 /* joystick */
@@ -144,8 +162,9 @@ const keys = new Set(), stick = $('stick');
 let drag = null, held = [0, 0];
 const KEY = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 function letGo() { keys.clear(); drag = null; held = [0, 0]; }
-addEventListener('keydown', e => { if (KEY[e.key] && !e.ctrlKey && !e.altKey && !e.metaKey) { keys.add(e.key); e.preventDefault(); } if (e.key === 'Escape') letGo(); });
-addEventListener('keyup', e => keys.delete(e.key));
+const ignored = new Set();   /* held when Escape was pressed */
+addEventListener('keydown', e => { if (KEY[e.key] && (innerWidth >= 1080 || document.activeElement === stick) && !ignored.has(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) { keys.add(e.key); e.preventDefault(); } if (e.key === 'Escape') { keys.forEach(k => ignored.add(k)); letGo(); } });
+addEventListener('keyup', e => { keys.delete(e.key); ignored.delete(e.key); });
 addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', letGo);
 function point(e) {
@@ -180,8 +199,9 @@ setInterval(() => { stickNow = now(); if (!document.hidden && last && last.drive
 setInterval(show, 100);
 
 const rawTrace = [], aiTrace = [];
-function keep(a, p) { if (p && p[0] != null && p[1] != null) a.push(p); else a.length = 0; if (a.length > 24) a.shift(); }
-const line = a => a.map(p => `${(p[1] * 70).toFixed(1)},${(-p[0] * 70).toFixed(1)}`).join(' ');
+function keep(a, p) { if (p && p[0] != null && p[1] != null) a.push(p); else a.length = 0; if (a.length > 100) a.shift(); }
+/* newest on the right, right turn up */
+const line = a => a.map((p, i) => `${(286 - (a.length - 1 - i) * 2.88).toFixed(1)},${(48 - p[1] * 44).toFixed(1)}`).join(' ');
 
 /* drawing, smoothed between reports */
 let at = null;

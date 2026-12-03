@@ -19,25 +19,24 @@
 <section class="view">
   <svg id="ring" viewBox="-360 -360 720 720" role="img" aria-labelledby="ringname"><title id="ringname">Chair seen from above. The ring shows how much permission to move is left.</title></svg>
 </section>
+<section class="hand">
+  <svg id="strip" viewBox="0 0 286 96" role="img" aria-labelledby="stripname"><title id="stripname">Steering over the last few seconds: your hand and the AI</title><line class="mid" x1="0" y1="48" x2="286" y2="48"/><polyline id="rawline" class="rawline"/><polyline id="ailine" class="ailine"/></svg>
+  <p class="key"><span><i class="rawkey"></i>Your hand</span><span><i class="aikey"></i>AI steering</span></p>
+</section>
 <section class="drive">
   <div id="stick" class="stick" tabindex="0" role="application" aria-label="Joystick. Use the arrow keys or drag." aria-describedby="keys">
-    <svg viewBox="-100 -100 200 200" aria-hidden="true"><circle class="base" r="97"/><path class="cross" d="M0-84V84M-84 0H84"/><circle id="knob" class="knob" r="25"/><polyline id="rawline" class="rawline"/><polyline id="ailine" class="ailine"/></svg>
+    <svg viewBox="-100 -100 200 200" aria-hidden="true"><circle class="base" r="97"/><path class="cross" d="M0-84V84M-84 0H84"/><circle id="knob" class="knob" r="27"/></svg>
   </div>
   <div class="beside">
     <label><input type="checkbox" id="shake"> Shaky hand</label>
-    <p class="key"><i class="rawkey"></i>Your hand</p>
-    <p class="key"><i class="aikey"></i>AI steering</p>
     <p id="keys">Drag, or use the arrow keys.</p>
   </div>
 </section>
 <aside>
   <svg id="map" viewBox="-12 -12 824 624" role="img" aria-label="Map of the room"></svg>
-  <ul id="parts" class="parts"></ul>
-  <section class="faults" aria-labelledby="faulthead">
-    <h2 id="faulthead">Break it yourself</h2>
-    <div id="faults" class="grid"></div>
-    <p id="news" role="status">Pick a fault to see what the chair does.</p>
-  </section>
+  <h2 id="faulthead">Break it yourself</h2>
+  <ul id="parts" class="parts" aria-labelledby="faulthead"></ul>
+  <ol id="news" class="news" role="log"><li>Press a fault to see what the chair does.</li></ol>
 </aside>
 </main>
 </body>
