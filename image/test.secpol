@@ -1,0 +1,5 @@
+# Only in the test image: the test program plays the driver and watches. It has no way to the motors.
+type test_t;
+allow test_t { safety_t world_t guardian_t motor_status_t }:channel connect;
+allow guardian_t self:ability { settypeid:test_t };
+allow test_t self:ability { signal };

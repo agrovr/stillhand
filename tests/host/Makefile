@@ -5,7 +5,7 @@ test: $(B)/test_safety $(B)/test_sim $(B)/test_intent
 	$(B)/test_safety
 	$(B)/test_sim
 	$(B)/test_intent
-$(B)/test_%: test_%.c ../../lib/safety.c ../../lib/sim.c ../../lib/intent.c $(H)
+$(B)/test_%: test_%.c ../../lib/rules.c ../../lib/sim.c ../../lib/tremor.c $(H)
 	@mkdir -p $(B)
-	$(CC) $(CFLAGS) $< ../../lib/safety.c ../../lib/sim.c ../../lib/intent.c -lm -o $@
+	$(CC) $(CFLAGS) $< ../../lib/rules.c ../../lib/sim.c ../../lib/tremor.c -lm -o $@
 .PHONY: test

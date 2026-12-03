@@ -1,0 +1,26 @@
+[image=0x400000]
+[virtual=x86_64,multiboot] .bootstrap = {
+    startup-x86 -D8250..115200
+    PATH=/proc/boot LD_LIBRARY_PATH=/proc/boot procnto-smp-instr
+}
+[+script] .script = {
+    procmgr_symlink /proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+    devc-ser8250 -e -b115200 &
+    waitfor /dev/ser1 5
+    reopen /dev/ser1
+    motor &
+    waitfor /dev/chairmotor_status 3
+    motortest
+    display_msg TEST_RUN_DONE
+    shutdown
+}
+ldqnx-64.so.2
+libc.so
+libm.so
+libgcc_s.so.1
+libslog2.so
+libsecpol.so
+devc-ser8250
+shutdown
+/proc/boot/motor=build/qnx/motor
+/proc/boot/motortest=build/qnx/motortest

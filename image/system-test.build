@@ -1,0 +1,42 @@
+[image=0x400000]
+[virtual=x86_64,multiboot] .bootstrap = {
+    startup-x86 -D8250..115200
+    PATH=/proc/boot LD_LIBRARY_PATH=/proc/boot procnto-smp-instr
+}
+[+script] .script = {
+    PATH=/proc/boot
+    LD_LIBRARY_PATH=/proc/boot
+    procmgr_symlink /proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+    devc-ser8250 -e -b115200 &
+    waitfor /dev/ser1 5
+    reopen /dev/ser1
+    secpolpush
+    on -d -T guardian_t -p 25 /proc/boot/guardian -d -n
+    waitfor /dev/chair/status 3
+    on -T test_t -p 28 /proc/boot/systemtest
+    secpol -Q
+    pidin -F "%a %N %U %p"
+    display_msg TEST_RUN_DONE
+    shutdown
+}
+ldqnx-64.so.2
+libc.so
+libm.so
+libgcc_s.so.1
+libslog2.so
+libslog2parse.so
+libsecpol.so
+devc-ser8250
+shutdown
+secpolpush
+secpol
+on
+pidin
+[perms=0444] /proc/boot/secpol.bin=build/secpol-test.bin
+/proc/boot/motor=build/qnx/motor
+/proc/boot/safety=build/qnx/safety
+/proc/boot/world=build/qnx/world
+/proc/boot/intent=build/qnx/intent
+/proc/boot/guardian=build/qnx/guardian
+/proc/boot/breakin=build/qnx/breakin
+/proc/boot/systemtest=build/qnx/systemtest

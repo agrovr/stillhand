@@ -1,0 +1,31 @@
+# Who may talk to whom. Only safety_t may reach the channel that commands the motors.
+type motor_t;
+type motor_command_t;  # the channel that commands the motors
+type motor_status_t;   # its read-only status channel
+type safety_t;
+type world_t;
+type intent_t;
+type panel_t;
+type guardian_t;
+
+allow_attach motor_t  /dev/chairmotor motor_command_t;
+allow_attach motor_t  /dev/chairmotor_status motor_status_t;
+allow_attach safety_t /dev/chair/*;
+allow_attach world_t  /dev/chairworld;
+allow_attach guardian_t /dev/chairdemo;
+
+allow safety_t motor_command_t:channel connect;
+allow { world_t panel_t guardian_t } motor_status_t:channel connect;
+allow { world_t intent_t panel_t guardian_t } safety_t:channel connect;
+allow panel_t { world_t guardian_t }:channel connect;
+
+# Programs that serve a path need these two; none of them runs as root.
+allow { motor_t safety_t world_t } self:ability { nonroot pathspace public_channel };
+
+# The guardian starts and stops the others. It is root, limited to exactly this.
+allow guardian_t self:ability {
+    pathspace public_channel
+    spawn spawn_setuid:101-105 spawn_setgid:101-105
+    settypeid:motor_t,safety_t,world_t,intent_t,panel_t
+    signal event priority
+};
