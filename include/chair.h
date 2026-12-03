@@ -38,7 +38,7 @@ typedef struct {
     double tilt_deg;
 } SafetyIn;
 
-typedef struct { double v, w; StopReason reason; } SafetyOut;  /* m/s, rad/s */
+typedef struct { double v, w; StopReason reason; int side; } SafetyOut;  /* m/s, rad/s; side of the obstacle: 1 ahead, -1 behind */
 
 typedef struct {
     bool armed;

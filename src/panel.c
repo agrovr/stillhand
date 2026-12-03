@@ -24,10 +24,13 @@
 #define IN_MAX 4096
 #define IDLE_MS 5000
 #define FRAME_MS 50
+#define HANDOVER_MS 200   /* longer than INPUT_STALE_MS, so a new driver always starts from a stop */
 #define ROOT "/proc/boot/panel/"
 
-typedef struct { int fd; bool ws, dead; uint64_t since; size_t n; unsigned char in[IN_MAX]; } Client;
+typedef struct { int fd; bool ws, dead; uint64_t since; unsigned id; size_t n; unsigned char in[IN_MAX]; } Client;
 static Client clients[CLIENTS];
+static unsigned last_id, driver_id;
+static uint64_t driver_since;
 
 /* Talking to other programs can stall if one is frozen, so a second thread does it. */
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -153,24 +156,27 @@ static void on_request(Client *c) {
     if (!header(req, "Sec-WebSocket-Key", key, sizeof key) || strlen(key) != 24 || !header(req, "Host", host, sizeof host) ||
         !header(req, "Origin", origin, sizeof origin) || !header(req, "Sec-WebSocket-Version", version, sizeof version) || strcmp(version, "13")) { refuse(c, 400); return; }
     snprintf(want, sizeof want, "http://%s", host);
-    if (strcasecmp(want, origin)) { refuse(c, 403); return; }   /* only our own page may connect */
+    bool here = !strncasecmp(host, "localhost:", 10) || !strncmp(host, "127.0.0.1:", 10);   /* not a website pointed at this computer */
+    if (!here || strcasecmp(want, origin)) { refuse(c, 403); return; }   /* only our own page may connect */
     ws_accept(key, accept);
     int n = snprintf(b, sizeof b, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n", accept);
     put(c, b, (size_t)n);
     c->ws = true;
+    c->id = ++last_id;
     c->n = 0;
 }
 
 static Client *driver(void) {
     Client *best = NULL;
-    for (int i = 0; i < CLIENTS; i++) if (clients[i].fd >= 0 && clients[i].ws && !clients[i].dead && (!best || clients[i].since < best->since)) best = &clients[i];
+    for (int i = 0; i < CLIENTS; i++) if (clients[i].fd >= 0 && clients[i].ws && !clients[i].dead && (!best || clients[i].id < best->id)) best = &clients[i];
+    if (best && best->id != driver_id) { driver_id = best->id; driver_since = now_ms(); }
     return best;
 }
 
 static void on_text(Client *c, const char *t) {
     double v, w;
     char extra, x;
-    if (c != driver()) return;
+    if (c != driver() || now_ms() - driver_since < HANDOVER_MS) return;
     pthread_mutex_lock(&lock);
     if (sscanf(t, "j %lf %lf %c", &v, &w, &extra) == 2) { stick = (StickMsg){ v, w }; stick_new = true; }   /* safety judges the values */
     else if (sscanf(t, "d %c%c", &x, &extra) == 1) demo_todo = x;
@@ -210,7 +216,7 @@ static void broadcast(void) {
     bool motor_ok = motor_t && t - motor_t < 300, safety_ok = safety_t && t - safety_t < 300;
     ADD("\"motor\":{\"ok\":%s,\"v\":%s,\"w\":%s,\"left\":%d,\"granted\":%u,\"expired\":%u},", motor_ok ? "true" : "false",
         num(motor_ok ? motor.v : 0), num(motor_ok ? motor.w : 0), motor_ok ? (int)motor.left_ms : 0, (unsigned)motor.granted, (unsigned)motor.expired);
-    ADD("\"safety\":%s,\"reason\":%d,\"cause\":%d,\"raw\":[%s,%s],", safety_ok ? "true" : "false", safety_ok ? (int)safety.out.reason : -1, safety_ok ? (int)safety.cause : -1, num(safety.raw.v), num(safety.raw.w));
+    ADD("\"safety\":%s,\"reason\":%d,\"cause\":%d,\"side\":%d,\"raw\":[%s,%s],", safety_ok ? "true" : "false", safety_ok ? (int)safety.out.reason : -1, safety_ok ? (int)safety.cause : -1, safety_ok ? safety.cause_side : 0, num(safety.raw.v), num(safety.raw.w));
     ADD("\"ai\":[%s,%s],\"aiAge\":%d,\"range\":[", num(safety.ai.v), num(safety.ai.w), (int)safety.ai_age_ms);
     for (int i = 0; i < RANGE_SECTORS; i++) ADD("%s%s", i ? "," : "", num(safety.range_m[i]));
     ADD("],\"world\":{\"ok\":%s,\"x\":%s,\"y\":%s,\"h\":%s,\"v\":%s,\"tilt\":%s,\"hit\":%s},", world_t && t - world_t < 300 ? "true" : "false",

@@ -2,6 +2,7 @@
 #include "common.h"
 #include "chair_ipc.h"
 #include "intent.h"
+#include <math.h>
 #include <signal.h>
 #include <string.h>
 #include <sys/neutrino.h>
@@ -23,8 +24,9 @@ int main(void) {
         if (MsgReceivePulse(chid, &p, sizeof p, NULL) < 0) continue;
         if (fetch_from(&status_fd, SAFETY_STATUS_PATH, &s, sizeof s, 50)) continue;
         memmove(hist, hist + 1, sizeof hist - sizeof hist[0]);
-        hist[INTENT_HISTORY - 1][0] = (float)s.raw.v;
-        hist[INTENT_HISTORY - 1][1] = (float)s.raw.w;
+        /* A broken value counts as a released stick, so one bad reading cannot silence the AI. */
+        hist[INTENT_HISTORY - 1][0] = isfinite(s.raw.v) ? (float)fmax(-1, fmin(1, s.raw.v)) : 0;
+        hist[INTENT_HISTORY - 1][1] = isfinite(s.raw.w) ? (float)fmax(-1, fmin(1, s.raw.w)) : 0;
         float out[2];
         if (intent_predict(hist, out)) continue;
         StickMsg m = { out[0], out[1] };

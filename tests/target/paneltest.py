@@ -8,10 +8,10 @@ def check(ok, what):
     if not ok: failed += 1; print("  FAIL", what)
 
 class WS:
-    def __init__(self, origin=None, version="13"):
+    def __init__(self, origin=None, version="13", host=None):
         self.s = socket.create_connection(("127.0.0.1", PORT), 5); self.s.settimeout(5); self.buf = b""
         key = base64.b64encode(os.urandom(16)).decode()
-        self.s.sendall((f"GET /ws HTTP/1.1\r\nHost: localhost:{PORT}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+        self.s.sendall((f"GET /ws HTTP/1.1\r\nHost: {host or 'localhost:' + str(PORT)}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
             f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: {version}\r\nOrigin: {origin or f'http://localhost:{PORT}'}\r\n\r\n").encode())
         while b"\r\n\r\n" not in self.buf:
             d = self.s.recv(4096)
@@ -75,14 +75,16 @@ for bad in ("j nan 0", "j inf 0", "j 5 0"):
     ws.drive(0, 0, .8); ws.drive(.4, 0, .3); ws.send(bad); check(latest(ws, .2)["motor"]["v"] == 0, "stops on " + bad)
 for junk in ("", "j", "j 1", "zzz", "d", "d zz", "j 1 2 3"): ws.send(junk); ws.recv()
 check(ws.drive(0, 0, .8)["reason"] == 0, "survives junk text")
-ws.drive(.4, 0, .4); ws.close()
-t = latest(viewer, .4); check(t["motor"]["v"] == 0 and t["reason"] == 3, "closed tab stops the chair")
+ws.drive(.4, 0, .4); viewer.send("j 0.4 0"); ws.close()
+t = viewer.drive(.4, 0, 1); check(t["motor"]["v"] == 0 and t["reason"] == 7, "closed tab stops the chair even if the next driver is holding the stick")
+t = latest(viewer, .4); check(t["motor"]["v"] == 0 and t["reason"] == 3, "silence stops the chair")
 check(viewer.recv()["driver"] is True, "driving passes to the next browser")
 for name, frame in (("oversized", bytes([0x81, 0xFE, 0x40, 0]) + os.urandom(4)), ("huge", bytes([0x81, 0xFF]) + b"\x7f" * 8),
                     ("unmasked", b"\x81\x02hi"), ("fragmented", bytes([0x01, 0x81]) + b"\0\0\0\0a"), ("reserved bits", bytes([0xF1, 0x80]) + b"\0" * 4)):
     c = WS(); c.raw(frame); check(c.closed(), name + " frame closes that browser"); c.close()
 check(viewer.drive(0, 0, .8)["reason"] == 0, "others unaffected by bad frames")
 c = WS(origin="http://evil.example"); check(not c.ok, "another website cannot connect"); c.close()
+c = WS(origin="http://evil.example", host="evil.example"); check(not c.ok, "a website pointed at this computer cannot connect"); c.close()
 c = WS(version="8"); check(not c.ok, "wrong version refused"); c.close()
 s = socket.create_connection(("127.0.0.1", PORT)); s.sendall(b"GET /" + b"a" * 9000); check(viewer.drive(0, 0, .3) is not None, "survives long request"); s.close()
 idle = [socket.create_connection(("127.0.0.1", PORT)) for _ in range(40)]
@@ -100,7 +102,7 @@ viewer.send("r"); m = viewer.drive(0, 0, .8); check(m["reason"] == 0 and m.get("
 for _ in range(100):
     m = viewer.drive(.9, 0, .1)
     if m["reason"] == 7: break
-check(m["reason"] == 7 and m.get("cause") == 5, "wall is still named as the cause")
+check(m["reason"] == 7 and m.get("cause") == 5 and m.get("side") == 1, "wall ahead is still named as the cause")
 viewer.send("r"); viewer.drive(0, 0, .8)
 for path, kind in (("/app.js", "text/javascript"), ("/style.css", "text/css"), ("/mark.svg", "image/svg+xml"), ("/barlow-regular.ttf", "font/ttf"), ("/barlow-semibold.ttf", "font/ttf")):
     code, body, head = get(path); check(code == 200 and len(body) > 100 and kind in (head.get("Content-Type") or ""), "serves " + path)

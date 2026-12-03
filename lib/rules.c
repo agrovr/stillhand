@@ -34,7 +34,7 @@ static double clearance(const SafetyIn *in, double v) {
 static SafetyOut stop(SafetyState *s, StopReason why) {
     s->armed = false;
     s->hist_n = s->hist_i = 0;
-    return (SafetyOut){ 0, 0, why };
+    return (SafetyOut){ 0, 0, why, 0 };
 }
 
 static void remember(SafetyState *s, const Command *raw) {
@@ -43,19 +43,21 @@ static void remember(SafetyState *s, const Command *raw) {
     if (s->hist_n < RAW_HISTORY) s->hist_n++;
 }
 
-/* The AI may smooth the driver's command, never invent or reverse one. */
+/* The AI may smooth the driver's command, never invent or reverse one: each axis stays
+   between the lowest and highest value the hand gave in the last quarter second. */
 static bool ai_usable(const SafetyState *s, const SafetyIn *in, Command *out) {
     if (!command_ok(&in->ai) || !is_fresh(in->ai.t_ms, in->now_ms, AI_STALE_MS)) return false;
-    double peak = 0, mean_v = 0, mean_w = 0;
+    double lo_v = 1, hi_v = -1, lo_w = 1, hi_w = -1, mean_v = 0, mean_w = 0;
     for (int i = 0; i < s->hist_n; i++) {
-        peak = fmax(peak, hypot(s->hist[i].v, s->hist[i].w));
+        lo_v = fmin(lo_v, s->hist[i].v); hi_v = fmax(hi_v, s->hist[i].v);
+        lo_w = fmin(lo_w, s->hist[i].w); hi_w = fmax(hi_w, s->hist[i].w);
         mean_v += s->hist[i].v;
         mean_w += s->hist[i].w;
     }
     if (mean_v * in->ai.v + mean_w * in->ai.w < 0) return false;
     *out = in->ai;
-    double size = hypot(out->v, out->w);
-    if (size > peak) { out->v *= peak / size; out->w *= peak / size; }
+    out->v = fmax(lo_v, fmin(hi_v, out->v));
+    out->w = fmax(lo_w, fmin(hi_w, out->w));
     return true;
 }
 
@@ -76,13 +78,13 @@ SafetyOut safety_step(SafetyState *s, const SafetyIn *in) {
     if (fabs(in->tilt_deg) >= TILT_STOP_DEG) return stop(s, STOP_TILT);
 
     if (!s->armed) {
-        if (released_ms < CENTRE_REARM_MS) return (SafetyOut){ 0, 0, STOP_NEED_CENTRE };
+        if (released_ms < CENTRE_REARM_MS) return (SafetyOut){ 0, 0, STOP_NEED_CENTRE, 0 };
         s->armed = true;
     }
     remember(s, &in->raw);
-    if (released_ms >= CENTRE_STOP_MS) return (SafetyOut){ 0, 0, OK };
+    if (released_ms >= CENTRE_STOP_MS) return (SafetyOut){ 0, 0, OK, 0 };
 
-    SafetyOut out = { 0, 0, OK };
+    SafetyOut out = { 0, 0, OK, 0 };
     Command want;
     double cap = SPEED_MAX;
     if (!ai_usable(s, in, &want)) {
@@ -95,10 +97,12 @@ SafetyOut safety_step(SafetyState *s, const SafetyIn *in) {
 
     if (fabs(out.v) > 0) {
         double limit = safety_speed_limit(clearance(in, out.v));
-        if (limit == 0 && fabs(out.v) >= SPEED_MIN) return stop(s, STOP_OBSTACLE);
+        int side = out.v > 0 ? 1 : -1;
+        if (limit == 0 && fabs(out.v) >= SPEED_MIN) { out = stop(s, STOP_OBSTACLE); out.side = side; return out; }
         if (fabs(out.v) > limit) {
             out.v = copysign(limit, out.v);
             out.reason = LIMITED_OBSTACLE;
+            out.side = side;
         }
     }
     return out;

@@ -56,6 +56,7 @@ static int on_period(message_context_t *ctp, int code, unsigned flags, void *han
     now.out = safety_step(&state, &in);
     if (now.out.reason < STOP_INPUT) now.cause = OK;
     else if (now.out.reason != STOP_NEED_CENTRE) now.cause = now.out.reason;
+    if (now.out.reason != STOP_NEED_CENTRE) now.cause_side = now.out.side;
     now.cycles++;
     MotorCommand c = { now.out.v, now.out.w };
     send_to(&motor_fd, MOTOR_PATH, &c, sizeof c, 10);

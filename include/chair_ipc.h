@@ -28,6 +28,7 @@ typedef struct {
     Command raw, ai;
     SafetyOut out;
     StopReason cause;                                     /* why it last stopped, OK once it may move again */
+    int cause_side;                                       /* for an obstacle: 1 ahead, -1 behind */
     double range_m[RANGE_SECTORS];
     double tilt_deg;
     int32_t raw_age_ms, ai_age_ms, sensor_age_ms;         /* -1 if never heard */
@@ -38,7 +39,7 @@ typedef struct { double x, y, heading, v, w, tilt_deg; int32_t collided; } World
 
 typedef enum {
     DEMO_KILL_AI = 'a', DEMO_HANG_AI = 'h', DEMO_ROGUE_AI = 'e', DEMO_KILL_SAFETY = 's',
-    DEMO_HANG_SAFETY = 'S', DEMO_KILL_WORLD = 'w', DEMO_KILL_PANEL = 'p', DEMO_KILL_MOTOR = 'm', DEMO_HANG_MOTOR = 'M', DEMO_BREAK_IN = 'x'
+    DEMO_HANG_SAFETY = 'S', DEMO_KILL_WORLD = 'w', DEMO_HANG_WORLD = 'W', DEMO_KILL_PANEL = 'p', DEMO_KILL_MOTOR = 'm', DEMO_HANG_MOTOR = 'M', DEMO_BREAK_IN = 'x'
 } DemoAction;
 enum { P_MOTOR, P_SAFETY, P_WORLD, P_INTENT, P_PANEL, P_COUNT };
 typedef struct {

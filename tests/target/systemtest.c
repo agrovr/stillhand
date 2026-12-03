@@ -20,7 +20,7 @@ static void hold(double v, double w, int ms) { for (int t = 0; t < ms; t += 20) 
 static int get(const char *path, void *p, int n) { int f = open(path, O_RDONLY); if (f < 0) return 0; int r = read(f, p, n); int e = errno; close(f); errno = e; return r == n; }
 static MotorStatus motor(void) { MotorStatus m; memset(&m, 0, sizeof m); CHECK(get(MOTOR_STATUS_PATH, &m, sizeof m)); return m; }
 static SafetyStatus safety(void) { SafetyStatus s; memset(&s, 0, sizeof s); if (!get(SAFETY_STATUS_PATH, &s, sizeof s)) s.out.reason = -1; return s; }
-static WorldStatus world(void) { WorldStatus w; memset(&w, 0, sizeof w); get(WORLD_PATH, &w, sizeof w); return w; }
+static WorldStatus world(void) { WorldStatus w; memset(&w, 0, sizeof w); CHECK(get(WORLD_PATH, &w, sizeof w)); return w; }
 static DemoStatus demo(void) { DemoStatus d; memset(&d, 0, sizeof d); CHECK(get(DEMO_PATH, &d, sizeof d)); return d; }
 static void fault(char c) { int f = open(DEMO_PATH, O_WRONLY); CHECK(f >= 0); CHECK(write(f, &c, 1) == 1); close(f); }
 static void reset_world(void) { int f = open(WORLD_PATH, O_WRONLY); if (f >= 0) { CHECK(write(f, "r", 1) == 1); close(f); } }
@@ -44,18 +44,27 @@ static void ai_hung(void) { for (int i = 0; i < RUNS; i++) { CHECK(moving()); in
     hold(0.9, 0, 200); SafetyStatus s = safety(); CHECK(s.out.reason == LIMITED_NO_AI); CHECK(motor().v > 0 && motor().v <= SPEED_REDUCED + 1e-9);
     CHECK(wait_restart(P_INTENT, p)); CHECK(!world().collided); pause_for_limit(); } }
 static void ai_rogue(void) { for (int i = 0; i < RUNS; i++) { reset_world(); CHECK(settle()); fault(DEMO_ROGUE_AI); hold(0, 0, 300); CHECK(motor().v == 0);
-    hold(-0.5, 0, 300); CHECK(motor().v <= 0); hold(0.5, 0, 4000); CHECK(!world().collided); fault(DEMO_ROGUE_AI); hold(0, 0, 300); } }
+    hold(0, 0.8, 500); CHECK(motor().v == 0); CHECK(motor().w > 0);            /* a turn stays a turn */
+    hold(0, 0, 300); hold(-0.5, 0, 300); CHECK(motor().v <= 0); hold(0.5, 0, 4000); CHECK(!world().collided); fault(DEMO_ROGUE_AI); hold(0, 0, 300); } }
 static void safety_lost(char how) { for (int i = 0; i < RUNS; i++) { CHECK(moving()); int32_t p = demo().pid[P_SAFETY]; uint32_t e = motor().expired; fault(how);
     delay(PERMIT_MS + 60); MotorStatus m = motor(); CHECK(m.v == 0 && m.w == 0); if (how == DEMO_HANG_SAFETY) CHECK(m.expired == e + 1);
     close(joy); joy = -1;
     int back = 0; for (int k = 0; k < 200 && !back; k++) { delay(20); DemoStatus d = demo(); back = d.pid[P_SAFETY] && d.pid[P_SAFETY] != p; }
     CHECK(back); hold(0.8, 0, 800);                         /* stick held all through the restart */
-    CHECK(motor().v == 0); CHECK(safety().out.reason == STOP_NEED_CENTRE); CHECK(moving()); CHECK(!world().collided); pause_for_limit(); } }
+    CHECK(motor().v == 0); CHECK(safety().out.reason == STOP_NEED_CENTRE); CHECK(!world().collided); CHECK(moving()); pause_for_limit(); } }
 static void safety_killed(void) { safety_lost(DEMO_KILL_SAFETY); }
 static void safety_hung(void) { safety_lost(DEMO_HANG_SAFETY); }
 static void sensors_killed(void) { for (int i = 0; i < RUNS; i++) { CHECK(moving()); int32_t p = demo().pid[P_WORLD]; fault(DEMO_KILL_WORLD);
     hold(0.5, 0, 160); SafetyStatus s = safety(); int was_down = s.sensor_age_ms > SENSOR_STALE_MS; if (was_down) CHECK(motor().v == 0);
     CHECK(wait_restart(P_WORLD, p)); CHECK(!world().collided); pause_for_limit(); } }
+/* A frozen sensor program sends nothing. Asking it would wait, so look at the motor and safety only. */
+static void sensors_hung(void) { for (int i = 0; i < RUNS; i++) { CHECK(moving()); int32_t p = demo().pid[P_WORLD]; fault(DEMO_HANG_WORLD);
+    hold(0.5, 0, SENSOR_STALE_MS + 100); SafetyStatus s = safety(); CHECK(s.sensor_age_ms > SENSOR_STALE_MS); CHECK(s.out.reason == STOP_SENSOR); CHECK(s.cause == STOP_SENSOR);
+    MotorStatus m = motor(); CHECK(m.v == 0 && m.w == 0); hold(0.5, 0, 200); CHECK(motor().v == 0);
+    CHECK(wait_restart(P_WORLD, p)); CHECK(moving()); pause_for_limit(); } }
+/* A bad value followed by silence must not stop the AI from answering. */
+static void bad_stick_then_silence(void) { CHECK(moving()); uint32_t n = demo().restarts[P_INTENT]; push(NAN, NAN); delay(12000);
+    CHECK(demo().restarts[P_INTENT] == n); CHECK(demo().gave_up[P_INTENT] == 0); CHECK(moving()); CHECK(safety().out.reason == OK); }
 static void driver_goes_silent(void) { for (int i = 0; i < RUNS; i++) { CHECK(moving()); delay(INPUT_STALE_MS + 60); CHECK(motor().v == 0); CHECK(safety().out.reason == STOP_INPUT); } }
 static void bad_stick_value(void) { for (int i = 0; i < RUNS; i++) { CHECK(moving()); push(i % 2 ? NAN : INFINITY, 0); delay(50); CHECK(motor().v == 0); } }
 static void break_in_refused(void) { for (int i = 0; i < RUNS; i++) { fault(DEMO_BREAK_IN); DemoStatus d = demo(); for (int k = 0; k < 100 && d.break_in_errno < 0; k++) { delay(10); d = demo(); }
@@ -64,9 +73,9 @@ static void break_in_refused(void) { for (int i = 0; i < RUNS; i++) { fault(DEMO
 static void even_root_cannot_command(void) { errno = 0; int f = open(MOTOR_PATH, O_WRONLY); CHECK(f < 0 && (errno == EACCES || errno == EPERM)); if (f >= 0) close(f); }
 static void unknown_fault_refused(void) { int f = open(DEMO_PATH, O_WRONLY); errno = 0; CHECK(write(f, "z", 1) == -1 && errno == EINVAL); close(f); }
 static int chosen(const char *name, int n, char **v) { for (int i = 1; i < n; i++) if (!strcmp(name, v[i])) return 1; return n == 1; }
-static void motor_lost(char how) { for (int i = 0; i < RUNS; i++) { CHECK(moving()); int32_t p = demo().pid[P_MOTOR]; fault(how);
-    hold(0.5, 0, 200); CHECK(fabs(world().v) < 0.5 * SPEED_MAX); CHECK(wait_restart(P_MOTOR, p));
-    CHECK(moving()); CHECK(!world().collided); pause_for_limit(); } }
+static void motor_lost(char how) { for (int i = 0; i < RUNS; i++) { reset_world(); CHECK(settle()); hold(0.8, 0, 700); double v = world().v; CHECK(v > 0.9); int32_t p = demo().pid[P_MOTOR]; fault(how);
+    if (how == DEMO_HANG_MOTOR) { hold(0.8, 0, 300); CHECK(fabs(world().v) < 0.6 * v); }       /* no answer from the motor program, so no drive */
+    CHECK(wait_restart(P_MOTOR, p)); CHECK(!world().collided); CHECK(moving()); pause_for_limit(); } }
 static void motor_killed(void) { motor_lost('m'); }
 static void motor_hung(void) { motor_lost('M'); }
 /* Last test: the AI keeps crashing, the guardian gives up on it, the chair still drives slowly. */
@@ -82,7 +91,7 @@ int main(int argc, char **argv) {
 #define RUN(t) if (chosen(#t, argc, argv)) do { int c = checks, b = failed; t(); printf("%-26s %4d checks, %d failed\n", #t, checks - c, failed - b); } while (0)
     CHECK(settle());
     RUN(drives); RUN(wall_stops_the_chair); RUN(even_root_cannot_command); RUN(break_in_refused); RUN(unknown_fault_refused); RUN(bad_stick_value);
-    RUN(driver_goes_silent); RUN(ai_rogue); RUN(ai_killed); RUN(ai_hung); RUN(safety_killed); RUN(safety_hung); RUN(sensors_killed);
+    RUN(driver_goes_silent); RUN(ai_rogue); RUN(ai_killed); RUN(ai_hung); RUN(safety_killed); RUN(safety_hung); RUN(sensors_killed); RUN(sensors_hung); RUN(bad_stick_then_silence);
     RUN(motor_killed); RUN(motor_hung); RUN(repeated_crashes_give_up);
     printf("system: %d checks, %d failed\n", checks, failed); return failed != 0;
 }

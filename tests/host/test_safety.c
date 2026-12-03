@@ -107,6 +107,29 @@ static void ai_reversing_driver_is_ignored(void) {
     armed(); in.raw.v = 0.8; in.ai.v = -0.8; SafetyOut o = tick();
     CHECK(o.v > 0); CHECK(o.reason == LIMITED_NO_AI);
 }
+/* Forward and turning are judged separately: a turn must never become a drive. */
+static void ai_cannot_turn_a_turn_into_a_drive(void) {
+    armed(); in.raw.w = 0.8; in.ai.v = 1; in.ai.w = 0; SafetyOut o = ticks(20); CHECK(NEAR(o.v, 0)); CHECK(o.w > 0);
+    armed(); in.raw.v = -0.3; in.raw.w = 0.9; in.ai.v = 0.2; in.ai.w = 1; o = ticks(20); CHECK(o.v <= 0); CHECK(o.w <= 0.9 * TURN_MAX + 1e-9);
+    armed(); in.raw.v = 0.8; in.ai.v = 0.8; in.ai.w = 0.6; o = ticks(20); CHECK(NEAR(o.w, 0));
+}
+static void ai_stays_inside_what_the_hand_did(void) {
+    double hv[RAW_HISTORY], hw[RAW_HISTORY];
+    srand(9);
+    for (int k = 0; k < 2000; k++) {
+        armed();
+        for (int i = 0; i < RAW_HISTORY; i++) { in.raw.v = hv[i] = 0.06 + 0.9 * rand() / RAND_MAX; in.raw.w = hw[i] = -0.9 + 1.8 * rand() / RAND_MAX;
+            in.ai.v = -1 + 2.0 * rand() / RAND_MAX; in.ai.w = -1 + 2.0 * rand() / RAND_MAX; if (i < RAW_HISTORY - 1) tick(); }
+        SafetyOut o = tick(); double a = 1, b = -1, c = 1, d = -1;
+        for (int i = 0; i < RAW_HISTORY; i++) { a = fmin(a, hv[i]); b = fmax(b, hv[i]); c = fmin(c, hw[i]); d = fmax(d, hw[i]); }
+        if (o.reason == OK) { CHECK(o.v >= a * SPEED_MAX - 1e-9 && o.v <= b * SPEED_MAX + 1e-9); CHECK(o.w >= c * TURN_MAX - 1e-9 && o.w <= d * TURN_MAX + 1e-9); }
+    }
+}
+static void stop_says_which_side(void) {
+    armed(); in.range_m[0] = in.range_m[4] = 0.2; cmd(1,0); CHECK(tick().side == 1);
+    armed(); in.range_m[0] = in.range_m[4] = 0.2; cmd(-1,0); CHECK(tick().side == -1);
+    armed(); cmd(1,0); CHECK(tick().side == 0);
+}
 static void ai_bridges_a_tremor_dip(void) {
     armed(); cmd(0.6,0); ticks(13); in.raw.v = 0.1; in.ai.v = 0.6;
     SafetyOut o = tick(); CHECK(o.reason == OK); CHECK(NEAR(o.v, 0.9));
@@ -144,7 +167,7 @@ int main(void) {
     starts_in_need_centre(); drives_normally(); bad_number_stops(); stale_raw_stops(); future_time_stops();
     clock_going_back_stops(); bad_sensor_stops(); tilt_10_stops(); speed_limit_leaves_margin();
     obstacle_limits_then_stops(); can_turn_beside_wall(); stale_ai_uses_raw_capped(); ai_cannot_exceed_driver();
-    ai_reversing_driver_is_ignored(); ai_bridges_a_tremor_dip(); release_stops(); stop_needs_centre();
+    ai_reversing_driver_is_ignored(); ai_bridges_a_tremor_dip(); ai_cannot_turn_a_turn_into_a_drive(); ai_stays_inside_what_the_hand_did(); stop_says_which_side(); release_stops(); stop_needs_centre();
     random_100000_never_exceeds_limits();
     printf("safety: %d checks, %d failed\n", checks, failed);
     return failed != 0;
