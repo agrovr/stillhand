@@ -4,7 +4,7 @@ Each line names the test that checks it. Run them all with `scripts/test.sh`. Nu
 
 | Claim | Proof |
 |---|---|
-| Safety rules hold for random and bad input | `tests/host/test_safety.c`: 301,048 checks |
+| Safety rules hold for random and bad input | `tests/host/test_safety.c`: 302,982 checks |
 | The simulated room and its sensors are right | `tests/host/test_sim.c`: 42 checks |
 | The AI in C matches the trained one | `tests/host/test_intent.c`: 401 checks |
 | The AI is a little better than a filter, on made-up data | `train/train.py` writes `train/result.json` |
@@ -18,8 +18,8 @@ Each line names the test that checks it. Run them all with `scripts/test.sh`. Nu
 | One broken joystick value does not stop the AI from working | `bad_stick_then_silence` |
 | A crashed or frozen motor program is safe | `motor_killed`, `motor_hung`, 20 tries each |
 | A program that keeps failing stays off | `repeated_crashes_give_up` |
-| A closed tab stops the chair; a second screen cannot drive; bad network data is refused | `tests/target/paneltest.py`: 47 checks on QNX |
+| A closed tab stops the chair; a second screen cannot drive; bad network data is refused | `tests/target/paneltest.py`: 49 checks on QNX |
 
-The full fault test ran 2,939 checks with none failing. The count changes a little between runs, because some tests check repeatedly until something recovers.
+The full fault test ran 3,791 checks with none failing. The count changes a little between runs, because some tests check repeatedly until something recovers.
 
 We use `QEMU` with a simulated chair. We have no results from a real chair.
