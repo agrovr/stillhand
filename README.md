@@ -29,6 +29,16 @@ So we do not need the AI, or even the safety program, to fail politely. They can
 
 After most stops, the driver must let go of the joystick before the chair moves again.
 
+## For judges
+
+| Criterion | Where to look |
+|---|---|
+| Technological Implementation | [QNX features and the files that use them](#qnx-features-and-where-to-find-them), [every claim and its test](docs/evidence.md) |
+| Design | [Run it](#run-it) and press the fault buttons. [How it looks, and why](docs/identity.md) |
+| Potential Impact | [The research](docs/research.md) |
+| Innovation & AI Creativity | [The AI](#the-ai), and how it is kept in check in [lib/rules.c](lib/rules.c) |
+| Codelab | [Make a Motor That Stops Itself](codelab/motor-that-stops-itself/motor-that-stops-itself.md) |
+
 ## Run it
 
 You need Ubuntu 22.04 (WSL is fine) and the free [QNX SDP 8.0](https://www.qnx.com/getqnx), installed here in `~/qnx800`.

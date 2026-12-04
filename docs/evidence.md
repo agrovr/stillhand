@@ -20,6 +20,6 @@ Each line names the test that checks it. Run them all with `scripts/test.sh`. Nu
 | A program that keeps failing stays off | `repeated_crashes_give_up` |
 | A closed tab stops the chair; a second screen cannot drive; bad network data is refused | `tests/target/paneltest.py`: 49 checks on QNX |
 
-The full fault test ran 3,791 checks with none failing. The count changes a little between runs, because some tests check repeatedly until something recovers.
+The full fault test ran 3,797 checks with none failing. The count changes a little between runs, because some tests check repeatedly until something recovers.
 
 We use `QEMU` with a simulated chair. We have no results from a real chair.

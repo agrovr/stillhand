@@ -17,6 +17,7 @@ We did not invent tremor filtering or collision avoidance for wheelchairs.
 - **LUCI** adds collision avoidance, drop-off protection and tip alerts to a power chair. The driver stays in control. ([New Mobility](https://newmobility.com/luci-brings-automated-safety-features-to-power-wheelchairs/))
 - **Braze Mobility** adds obstacle sensors that warn with light, sound, and vibration. ([United Spinal](https://unitedspinal.org/?p=248108))
 - Researchers have simulated tremor filtering together with safety limits on a joystick-driven wheelchair. ([Meyer and others, 2014](https://docs.lib.purdue.edu/ses2014/dandc/gdc/7))
+- Permission that expires is an old idea, used in dead-man switches and watchdogs. Other entries in this hackathon use it too, for example a [road-entry permit](https://github.com/jiarong0423/ephemeral-v2v-qnx). [Bridle](https://github.com/codewithemmax/bridle) puts a safety gate between an AI and a simulated robot arm.
 
 What we add is a design where the AI is not trusted, motor permission runs out by itself, and the operating system decides who may command the motor. We publish the faults we tried.
 
