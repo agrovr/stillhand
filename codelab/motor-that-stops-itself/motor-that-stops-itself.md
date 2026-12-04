@@ -59,8 +59,8 @@ Duration: 6:00
 Get the codelab files, then go to the `src` folder:
 
 ```bash
-git clone https://github.com/qnx/codelabs.git
-cd codelabs/markdown/motor-that-stops-itself/src
+git clone https://github.com/agrovr/stillhand.git
+cd stillhand/codelab/motor-that-stops-itself/src
 ```
 
 The folder contains:
