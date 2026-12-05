@@ -76,21 +76,10 @@ Stillhand is six programs. Each runs as its own user, with its own QNX security 
 
 ```mermaid
 flowchart LR
-    panel["Screen and joystick<br><code>panel</code>"]
-    intent["AI<br><code>intent</code>"]
-    world["Simulated room<br><code>world</code>"]
-    safety["Safety<br><code>safety</code>"]
-    motor["Motor<br><code>motor</code>"]
-    guardian["Guardian<br><code>guardian</code>"]
-
-    panel -- joystick --> safety
-    safety -- what the hand did --> intent
-    intent -- suggestion --> safety
-    world -- sensors --> safety
-    safety -- "100 ms of permission, 50 times a second" --> motor
-    motor -- wheel speed --> world
-    guardian -. restarts .-> safety
-    guardian -. restarts .-> motor
+    panel(Joystick) --> safety
+    world(Sensors) --> safety
+    intent(AI) <-->|suggestion| safety
+    safety{{Safety}} -->|permission| motor(Motor)
 ```
 
 | Program | What it does | Trusted? |
@@ -102,7 +91,7 @@ flowchart LR
 | `intent` | The AI that guesses what a shaky hand means | No |
 | `panel` | The screen and joystick | No |
 
-The AI only ever makes a suggestion. The safety program ignores it if it is old, broken, or against the driver's direction, and keeps it inside what the driver's hand did in the last quarter second. The guardian watches all five other programs, not only the two drawn above.
+The AI only ever makes a suggestion. The safety program ignores it if it is old, broken, or against the driver's direction, and keeps it inside what the driver's hand did in the last quarter second. The guardian, not drawn above, starts the other five programs and restarts any that fail.
 
 ### QNX features, and where to find them
 
