@@ -141,4 +141,4 @@ So it is a little better than a filter, on **synthetic data only**. No people to
 
 ---
 
-<sub>Made for the QNX Global Hackathon 2026. Built with AI coding help. Released under the [MIT license](LICENSE). The [Barlow](https://github.com/jpt/barlow) typeface uses the [SIL Open Font License](panel/barlow-license.txt).</sub>
+<sub>Made for the QNX Global Hackathon 2026. Released under the [MIT license](LICENSE). The [Barlow](https://github.com/jpt/barlow) typeface uses the [SIL Open Font License](panel/barlow-license.txt).</sub>
